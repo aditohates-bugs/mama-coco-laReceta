@@ -1,0 +1,107 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Lock, Mail, ArrowRight } from 'lucide-react';
+import ImageWithFallback from '@/components/ImageWithFallback';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // Preview login simulation
+    router.push('/my-kitchen');
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 rounded-3xl overflow-hidden border border-[#DED8CA] bg-[#FAF8F3] shadow-xl">
+        
+        {/* Left: Editorial Image */}
+        <div className="relative hidden md:block aspect-auto bg-[#25231F]">
+          <ImageWithFallback
+            src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80"
+            title="Mama Coco Kitchen"
+            className="w-full h-full object-cover opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#25231F] via-transparent to-transparent p-8 flex flex-col justify-end text-[#F7F4EC]">
+            <span className="font-serif text-3xl font-semibold">Mama Coco</span>
+            <p className="text-xs text-[#A39D93] mt-1 font-sans">
+              Enter your digital kitchen archive to manage recipe compositions.
+            </p>
+          </div>
+        </div>
+
+        {/* Right: Form */}
+        <div className="p-8 sm:p-12 flex flex-col justify-center space-y-6">
+          <div className="space-y-2">
+            <span className="text-xs font-mono uppercase tracking-widest text-[#B9664E] font-semibold">
+              Authentication
+            </span>
+            <h1 className="font-serif text-3xl font-semibold text-[#25231F]">
+              Welcome Back
+            </h1>
+            <p className="text-xs text-[#6C665D] font-sans">
+              Sign in to access your personal recipes and saved compositions.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6C665D]" />
+                <input
+                  type="email"
+                  required
+                  placeholder="chef@mamacoco.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#B9664E]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6C665D]" />
+                <input
+                  type="password"
+                  required
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#B9664E]"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 rounded-xl bg-[#25231F] text-white hover:bg-[#B9664E] text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs flex items-center justify-center gap-2"
+            >
+              Sign In to My Kitchen
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
+
+          <div className="text-center pt-4 border-t border-[#EBE5D8] text-xs text-[#6C665D]">
+            Don't have a kitchen profile yet?{' '}
+            <Link href="/register" className="text-[#B9664E] font-semibold hover:underline">
+              Register here
+            </Link>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
