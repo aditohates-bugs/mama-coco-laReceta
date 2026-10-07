@@ -1,58 +1,98 @@
 'use client';
-import { use, useState, useMemo } from 'react';
+
+import { use, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter, notFound } from 'next/navigation';
-import { ArrowLeft, Plus, Trash2, Layers, Utensils, Save } from 'lucide-react';
-import { getRecipeById, getAllIngredients, getAllRecipes, getCategories } from '@/lib/data';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Plus, Trash2, Layers, Utensils, Save, AlertCircle } from 'lucide-react';
+import { recipesApi, ingredientsApi, getCurrentUser } from '@/lib/api';
 
 export default function EditRecipePage({ params }) {
   const router = useRouter();
   const resolvedParams = use(params);
   const recipeId = resolvedParams.id;
 
-  const targetRecipe = getRecipeById(recipeId);
-  const allIngredients = useMemo(() => getAllIngredients(), []);
-  const allRecipes = useMemo(() => getAllRecipes(), []);
-  const categories = useMemo(() => getCategories(), []);
+  const [recipe, setRecipe] = useState(null);
+  const [allIngredients, setAllIngredients] = useState([]);
+  const [allRecipes, setAllRecipes] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  if (!targetRecipe) {
-    notFound();
-  }
+  // Form State
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('Main Course');
+  const [servings, setServings] = useState(4);
+  const [description, setDescription] = useState('');
+  const [visibility, setVisibility] = useState('public');
+  const [instructionsText, setInstructionsText] = useState('');
+  const [ingredientRows, setIngredientRows] = useState([]);
+  const [subRecipeRows, setSubRecipeRows] = useState([]);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  // Pre-populate form state from targetRecipe
-  const [name, setName] = useState(targetRecipe.name || '');
-  const [category, setCategory] = useState(targetRecipe.category || categories[0]);
-  const [servings, setServings] = useState(targetRecipe.servings || 4);
-  const [description, setDescription] = useState(targetRecipe.description || '');
-
-  const [ingredientRows, setIngredientRows] = useState(() => {
-    const raw = targetRecipe.components.filter(c => c.type === 'ingredient');
-    if (raw.length > 0) {
-      return raw.map(c => ({
-        ingredient_id: c.ingredient_id,
-        quantity: c.quantity,
-        unit: c.unit || 'g'
-      }));
+  useEffect(() => {
+    const currentUser = getCurrentUser();
+    if (!currentUser) {
+      router.push('/login');
+      return;
     }
-    return [{ ingredient_id: allIngredients[0]?.id || 'ing_flour', quantity: 100, unit: 'g' }];
-  });
 
-  const [subRecipeRows, setSubRecipeRows] = useState(() => {
-    const sub = targetRecipe.components.filter(c => c.type === 'recipe');
-    if (sub.length > 0) {
-      return sub.map(c => ({
-        recipe_id: c.recipe_id,
-        quantity: c.quantity
-      }));
-    }
-    return [];
-  });
+    Promise.all([
+      recipesApi.getById(recipeId),
+      ingredientsApi.getAll().catch(() => []),
+      recipesApi.getAll().catch(() => []),
+    ]).then(([recRes, ingData, recData]) => {
+      const rec = recRes.recipe;
+      setRecipe(rec);
+      setAllIngredients(ingData);
+      setAllRecipes(recData);
 
-  // Handlers
+      setName(rec.name || '');
+      setCategory(rec.category || 'Main Course');
+      setServings(rec.servings || 1);
+      setDescription(rec.description || '');
+      setVisibility(rec.visibility || 'public');
+      setInstructionsText((rec.instructions || []).join('\n'));
+
+      const ingRows = (rec.components || [])
+        .filter((c) => c.type === 'ingredient' && c.ingredient)
+        .map((c) => ({
+          ingredient: c.ingredient._id || c.ingredient,
+          quantity: c.quantity,
+          unit: c.unit,
+        }));
+
+      const subRows = (rec.components || [])
+        .filter((c) => c.type === 'recipe' && c.recipe)
+        .map((c) => ({
+          recipe: c.recipe._id || c.recipe,
+          quantity: c.quantity,
+          unit: c.unit || 'portion',
+        }));
+
+      setIngredientRows(ingRows);
+      setSubRecipeRows(subRows);
+      setLoading(false);
+    }).catch((err) => {
+      console.error('Failed to load recipe edit data:', err);
+      setLoading(false);
+    });
+  }, [recipeId, router]);
+
+  const categories = [
+    'Main Course',
+    'Sauces & Bases',
+    'Breads & Doughs',
+    'Soups & Stews',
+    'Appetizers',
+    'Desserts',
+    'Salads',
+    'Beverages',
+  ];
+
   const addIngredientRow = () => {
+    const defaultIng = allIngredients[0];
     setIngredientRows([
       ...ingredientRows,
-      { ingredient_id: allIngredients[0]?.id || 'ing_flour', quantity: 50, unit: 'g' }
+      { ingredient: defaultIng?._id || '', quantity: 50, unit: defaultIng?.defaultUnit || 'g' },
     ]);
   };
 
@@ -67,9 +107,10 @@ export default function EditRecipePage({ params }) {
   };
 
   const addSubRecipeRow = () => {
+    const defaultRec = allRecipes[0];
     setSubRecipeRows([
       ...subRecipeRows,
-      { recipe_id: allRecipes[0]?.id || 'recipe_tomato_sauce', quantity: 1 }
+      { recipe: defaultRec?._id || '', quantity: 1, unit: 'portion' },
     ]);
   };
 
@@ -83,11 +124,80 @@ export default function EditRecipePage({ params }) {
     setSubRecipeRows(updated);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert(`Success! Updated recipe composition for "${name}".`);
-    router.push(`/recipes/${recipeId}`);
+    setError('');
+
+    const components = [];
+
+    ingredientRows.forEach((row) => {
+      if (row.ingredient && row.quantity > 0) {
+        components.push({
+          type: 'ingredient',
+          ingredient: row.ingredient,
+          quantity: parseFloat(row.quantity),
+          unit: row.unit || 'g',
+        });
+      }
+    });
+
+    subRecipeRows.forEach((row) => {
+      if (row.recipe && row.quantity > 0) {
+        components.push({
+          type: 'recipe',
+          recipe: row.recipe,
+          quantity: parseFloat(row.quantity),
+          unit: row.unit || 'portion',
+        });
+      }
+    });
+
+    const instructions = instructionsText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+
+    setSubmitting(true);
+
+    try {
+      await recipesApi.update(recipeId, {
+        name,
+        description,
+        servings,
+        category,
+        visibility,
+        components,
+        instructions,
+      });
+
+      router.push(`/recipes/${recipeId}`);
+    } catch (err) {
+      setError(err.message || 'Failed to update recipe composition.');
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="max-w-[1340px] mx-auto px-4 py-20 text-center">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C96E4D] mx-auto mb-4" />
+        <p className="font-serif text-lg text-[#6B665D]">Loading recipe editor...</p>
+      </div>
+    );
+  }
+
+  if (!recipe) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="font-serif text-3xl font-semibold text-[#28251F]">Recipe Not Found</h1>
+        <p className="text-sm text-[#6B665D]">You do not have permission to edit this recipe or it does not exist.</p>
+        <Link href="/recipes" className="inline-block px-6 py-2.5 rounded-full bg-[#C96E4D] text-white text-xs font-semibold uppercase">
+          Back to Recipes
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
@@ -96,7 +206,7 @@ export default function EditRecipePage({ params }) {
       <div>
         <Link
           href={`/recipes/${recipeId}`}
-          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6C665D] hover:text-[#B9664E] transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6B665D] hover:text-[#C96E4D] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Cancel & Return to Recipe
@@ -104,27 +214,37 @@ export default function EditRecipePage({ params }) {
       </div>
 
       {/* Header */}
-      <div className="space-y-3 border-b border-[#DED8CA] pb-8">
-        <span className="text-xs font-mono uppercase tracking-widest text-[#B9664E] font-semibold">
-          Modify Composition Structure
+      <div className="bg-[#FFFDF8] border border-[#DDD8CA] rounded-3xl p-8 sm:p-10 space-y-2 shadow-xs">
+        <span className="text-xs font-mono uppercase tracking-widest text-[#C96E4D] font-semibold">
+          Update Recipe
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#25231F]">
-          Edit {targetRecipe.name}
+        <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#28251F]">
+          Edit {recipe.name}
         </h1>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          <div>
+            <strong>Cycle / Update Error: </strong>
+            <span>{error}</span>
+          </div>
+        </div>
+      )}
 
       {/* Main Form */}
       <form onSubmit={handleSubmit} className="space-y-10">
         
         {/* Section 1 */}
-        <div className="bg-[#FAF8F3] border border-[#DED8CA] rounded-3xl p-6 sm:p-8 space-y-6">
-          <h2 className="font-serif text-2xl font-semibold text-[#25231F] border-b border-[#EBE5D8] pb-3">
-            1. Recipe Identity
+        <div className="bg-[#FFFDF8] border border-[#DDD8CA] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+          <h2 className="font-serif text-2xl font-semibold text-[#28251F] border-b border-[#DDD8CA]/80 pb-3">
+            1. Recipe Details
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
+              <label className="block text-xs font-mono uppercase text-[#28251F] mb-1.5 font-semibold">
                 Recipe Title
               </label>
               <input
@@ -132,18 +252,18 @@ export default function EditRecipePage({ params }) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-base text-[#25231F] focus:outline-none focus:border-[#B9664E]"
+                className="w-full px-4 py-3 bg-[#F7F5ED] border border-[#DDD8CA] rounded-xl text-base text-[#28251F] focus:outline-none focus:border-[#C96E4D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
+              <label className="block text-xs font-mono uppercase text-[#28251F] mb-1.5 font-semibold">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#B9664E]"
+                className="w-full px-4 py-3 bg-[#F7F5ED] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F] focus:outline-none focus:border-[#C96E4D]"
               >
                 {categories.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -152,7 +272,7 @@ export default function EditRecipePage({ params }) {
             </div>
 
             <div>
-              <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
+              <label className="block text-xs font-mono uppercase text-[#28251F] mb-1.5 font-semibold">
                 Servings
               </label>
               <input
@@ -161,37 +281,51 @@ export default function EditRecipePage({ params }) {
                 required
                 value={servings}
                 onChange={(e) => setServings(parseInt(e.target.value) || 1)}
-                className="w-full px-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#B9664E]"
+                className="w-full px-4 py-3 bg-[#F7F5ED] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F] focus:outline-none focus:border-[#C96E4D]"
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-mono uppercase text-[#28251F] mb-1.5 font-semibold">
+                Visibility
+              </label>
+              <select
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value)}
+                className="w-full px-4 py-3 bg-[#F7F5ED] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F] focus:outline-none focus:border-[#C96E4D]"
+              >
+                <option value="public">Public (Visible to everyone)</option>
+                <option value="private">Private (Only visible to me)</option>
+              </select>
+            </div>
+
             <div className="sm:col-span-2">
-              <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
+              <label className="block text-xs font-mono uppercase text-[#28251F] mb-1.5 font-semibold">
                 Description
               </label>
               <textarea
                 rows="3"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#B9664E]"
+                className="w-full px-4 py-3 bg-[#F7F5ED] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F] focus:outline-none focus:border-[#C96E4D]"
               />
             </div>
           </div>
         </div>
 
         {/* Section 2: Raw Ingredients */}
-        <div className="bg-[#FAF8F3] border border-[#DED8CA] rounded-3xl p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-[#EBE5D8] pb-3">
+        <div className="bg-[#FFFDF8] border border-[#DDD8CA] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="flex items-center justify-between border-b border-[#DDD8CA]/80 pb-3">
             <div className="flex items-center gap-2">
-              <Utensils className="w-5 h-5 text-[#667054]" />
-              <h2 className="font-serif text-2xl font-semibold text-[#25231F]">
+              <Utensils className="w-5 h-5 text-[#69785A]" />
+              <h2 className="font-serif text-2xl font-semibold text-[#28251F]">
                 2. Raw Ingredients
               </h2>
             </div>
             <button
               type="button"
               onClick={addIngredientRow}
-              className="px-3.5 py-1.5 rounded-full bg-[#667054]/15 text-[#667054] hover:bg-[#667054] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#69785A] text-white hover:bg-[#28251F] text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Ingredient
@@ -200,16 +334,16 @@ export default function EditRecipePage({ params }) {
 
           <div className="space-y-3">
             {ingredientRows.map((row, idx) => (
-              <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 bg-[#F7F4EC] border border-[#EBE5D8] rounded-xl">
+              <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 bg-[#F7F5ED] border border-[#DDD8CA]/80 rounded-2xl">
                 <div className="flex-1">
                   <select
-                    value={row.ingredient_id}
-                    onChange={(e) => updateIngredientRow(idx, 'ingredient_id', e.target.value)}
-                    className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#DED8CA] rounded-lg text-sm text-[#25231F] focus:outline-none"
+                    value={row.ingredient}
+                    onChange={(e) => updateIngredientRow(idx, 'ingredient', e.target.value)}
+                    className="w-full px-3 py-2 bg-[#FFFDF8] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F] focus:outline-none"
                   >
                     {allIngredients.map((ing) => (
-                      <option key={ing.id} value={ing.id}>
-                        {ing.name} ({ing.unit})
+                      <option key={ing._id} value={ing._id}>
+                        {ing.name} ({ing.category})
                       </option>
                     ))}
                   </select>
@@ -218,11 +352,11 @@ export default function EditRecipePage({ params }) {
                 <div className="w-full sm:w-28">
                   <input
                     type="number"
-                    min="0.1"
+                    min="0.01"
                     step="any"
                     value={row.quantity}
-                    onChange={(e) => updateIngredientRow(idx, 'quantity', parseFloat(e.target.value) || 0)}
-                    className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#DED8CA] rounded-lg text-sm font-mono text-[#25231F]"
+                    onChange={(e) => updateIngredientRow(idx, 'quantity', e.target.value)}
+                    className="w-full px-3 py-2 bg-[#FFFDF8] border border-[#DDD8CA] rounded-xl text-sm font-mono text-[#28251F]"
                   />
                 </div>
 
@@ -231,74 +365,14 @@ export default function EditRecipePage({ params }) {
                     type="text"
                     value={row.unit}
                     onChange={(e) => updateIngredientRow(idx, 'unit', e.target.value)}
-                    className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#DED8CA] rounded-lg text-sm font-mono text-[#25231F]"
-                  />
-                </div>
-
-                {ingredientRows.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeIngredientRow(idx)}
-                    className="p-2 text-[#6C665D] hover:text-[#B9664E] hover:bg-[#EFEBE0] rounded-lg"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Section 3: Sub-Recipes */}
-        <div className="bg-[#FAF8F3] border border-[#DED8CA] rounded-3xl p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-[#EBE5D8] pb-3">
-            <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#B9664E]" />
-              <h2 className="font-serif text-2xl font-semibold text-[#25231F]">
-                3. Nested Sub-Recipe Components
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={addSubRecipeRow}
-              className="px-3.5 py-1.5 rounded-full bg-[#B9664E]/15 text-[#B9664E] hover:bg-[#B9664E] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Sub-Recipe Component
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {subRecipeRows.map((row, idx) => (
-              <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 bg-[#F7F4EC] border border-[#EBE5D8] rounded-xl">
-                <div className="flex-1">
-                  <select
-                    value={row.recipe_id}
-                    onChange={(e) => updateSubRecipeRow(idx, 'recipe_id', e.target.value)}
-                    className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#DED8CA] rounded-lg text-sm text-[#25231F]"
-                  >
-                    {allRecipes.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} ({r.category})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="w-full sm:w-32">
-                  <input
-                    type="number"
-                    min="1"
-                    value={row.quantity}
-                    onChange={(e) => updateSubRecipeRow(idx, 'quantity', parseInt(e.target.value) || 1)}
-                    className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#DED8CA] rounded-lg text-sm font-mono text-[#25231F]"
+                    className="w-full px-3 py-2 bg-[#FFFDF8] border border-[#DDD8CA] rounded-xl text-sm font-mono text-[#28251F]"
                   />
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => removeSubRecipeRow(idx)}
-                  className="p-2 text-[#6C665D] hover:text-[#B9664E] hover:bg-[#EFEBE0] rounded-lg"
+                  onClick={() => removeIngredientRow(idx)}
+                  className="p-2 text-[#6B665D] hover:text-[#C96E4D] hover:bg-[#EFECE2] rounded-lg"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -307,20 +381,93 @@ export default function EditRecipePage({ params }) {
           </div>
         </div>
 
+        {/* Section 3: Recipes Used */}
+        <div className="bg-[#FFFDF8] border border-[#DDD8CA] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="flex items-center justify-between border-b border-[#DDD8CA]/80 pb-3">
+            <div className="flex items-center gap-2">
+              <Layers className="w-5 h-5 text-[#C96E4D]" />
+              <h2 className="font-serif text-2xl font-semibold text-[#28251F]">
+                3. Sub-Recipes Used
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={addSubRecipeRow}
+              className="px-4 py-2 rounded-full bg-[#C96E4D] text-white hover:bg-[#B85E3D] text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Sub-Recipe
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {subRecipeRows.map((row, idx) => (
+              <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 bg-[#F7F5ED] border border-[#DDD8CA]/80 rounded-2xl">
+                <div className="flex-1">
+                  <select
+                    value={row.recipe}
+                    onChange={(e) => updateSubRecipeRow(idx, 'recipe', e.target.value)}
+                    className="w-full px-3 py-2 bg-[#FFFDF8] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F]"
+                  >
+                    {allRecipes.map((r) => (
+                      <option key={r._id} value={r._id}>
+                        {r.name} ({r.category})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="w-full sm:w-28">
+                  <input
+                    type="number"
+                    min="1"
+                    value={row.quantity}
+                    onChange={(e) => updateSubRecipeRow(idx, 'quantity', e.target.value)}
+                    className="w-full px-3 py-2 bg-[#FFFDF8] border border-[#DDD8CA] rounded-xl text-sm font-mono text-[#28251F]"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => removeSubRecipeRow(idx)}
+                  className="p-2 text-[#6B665D] hover:text-[#C96E4D] hover:bg-[#EFECE2] rounded-lg"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Section 4: Instructions */}
+        <div className="bg-[#FFFDF8] border border-[#DDD8CA] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
+          <h2 className="font-serif text-2xl font-semibold text-[#28251F] border-b border-[#DDD8CA]/80 pb-3">
+            4. Preparation Steps (Optional)
+          </h2>
+          <textarea
+            rows="4"
+            placeholder="Enter each step on a new line"
+            value={instructionsText}
+            onChange={(e) => setInstructionsText(e.target.value)}
+            className="w-full px-4 py-3 bg-[#F7F5ED] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F] focus:outline-none focus:border-[#C96E4D]"
+          />
+        </div>
+
         {/* Submit */}
         <div className="pt-4 flex items-center justify-end gap-4">
           <Link
             href={`/recipes/${recipeId}`}
-            className="px-6 py-3.5 rounded-full border border-[#DED8CA] text-[#25231F] text-xs font-semibold uppercase tracking-wider"
+            className="px-6 py-3.5 rounded-full border border-[#DDD8CA] text-[#28251F] text-xs font-semibold uppercase tracking-wider bg-[#FFFDF8]"
           >
             Cancel
           </Link>
           <button
             type="submit"
-            className="px-8 py-3.5 rounded-full bg-[#B9664E] text-white hover:bg-[#9E523C] text-xs font-semibold uppercase tracking-wider transition-colors shadow-md flex items-center gap-2"
+            disabled={submitting}
+            className="px-8 py-3.5 rounded-full bg-[#C96E4D] text-white hover:bg-[#B85E3D] text-xs font-semibold uppercase tracking-wider transition-colors shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            Update Composition
+            {submitting ? 'Updating...' : 'Update Recipe'}
           </button>
         </div>
 

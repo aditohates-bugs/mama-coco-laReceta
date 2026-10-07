@@ -1,41 +1,65 @@
 'use client';
+
 import { useState } from 'react';
-import Image from 'next/image';
+import { getRecipeImage } from '@/lib/recipeImages';
 
-export default function ImageWithFallback({ src, alt, className = "", title = "Recipe" }) {
-  const [error, setError] = useState(!src);
+export default function ImageWithFallback({
+  src,
+  alt,
+  className = "",
+  title = "Recipe",
+  category = "Main Course",
+  priority = false
+}) {
+  const [error, setError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
-  if (error || !src) {
+  // Determine target image URL: provided src > category/title fallback
+  const imageSrc = src || getRecipeImage(title, category);
+
+  if (error || !imageSrc) {
     const initials = title
       .split(' ')
       .slice(0, 2)
-      .map(w => w[0])
+      .map((w) => w[0])
       .join('')
       .toUpperCase();
 
     return (
-      <div className={`relative bg-[#EFEBE0] border border-[#DED8CA] flex flex-col items-center justify-center overflow-hidden p-6 text-center select-none ${className}`}>
-        {/* Subtle botanical / culinary pattern background */}
-        <div className="absolute inset-0 opacity-[0.08] bg-[radial-gradient(#667054_1px,transparent_1px)] [background-size:16px_16px]" />
-        <div className="relative z-10 flex flex-col items-center gap-2">
-          <div className="w-12 h-12 rounded-full border border-[#B9664E]/30 bg-[#FAF8F3] flex items-center justify-center font-serif text-[#B9664E] text-xl font-medium shadow-xs">
+      <div className={`relative bg-[#EFECE2] border border-[#DDD8CA] flex flex-col items-center justify-center overflow-hidden p-6 text-center select-none ${className}`}>
+        <div className="absolute inset-0 opacity-[0.06] bg-[radial-gradient(#69785A_1px,transparent_1px)] [background-size:14px_14px]" />
+        
+        <div className="relative z-10 flex flex-col items-center gap-2.5">
+          <div className="w-12 h-12 rounded-2xl border border-[#C96E4D]/30 bg-[#FFFDF8] flex items-center justify-center font-serif text-[#C96E4D] text-lg font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
             {initials || "R"}
           </div>
-          <span className="font-serif text-sm italic tracking-wide text-[#6C665D]">
-            {title}
-          </span>
+          <div className="flex flex-col items-center">
+            <span className="font-serif text-sm font-semibold tracking-wide text-[#28251F]">
+              {title}
+            </span>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#69785A] mt-0.5">
+              {category}
+            </span>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={`relative overflow-hidden bg-[#EFEBE0] ${className}`}>
+    <div className={`relative overflow-hidden bg-[#EFECE2] ${className}`}>
+      {!loaded && (
+        <div className="absolute inset-0 bg-[#EFECE2] animate-pulse" />
+      )}
       <img
-        src={src}
+        src={imageSrc}
         alt={alt || title}
-        className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+        loading={priority ? 'eager' : 'lazy'}
+        onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
+        className={`w-full h-full object-cover transition-opacity duration-500 ease-in-out ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
       />
     </div>
   );

@@ -1,31 +1,32 @@
 'use client';
-import { Layers, CheckCircle2 } from 'lucide-react';
+
+import { GitBranch, Utensils } from 'lucide-react';
 
 export default function SegmentedSwitch({ activeTab, onChange }) {
   return (
-    <div className="inline-flex items-center p-1.5 bg-[#EFEBE0] border border-[#DED8CA] rounded-full shadow-inner text-xs font-semibold uppercase tracking-wider">
+    <div className="inline-flex items-center p-1.5 bg-[#EFECE2] border border-[#DDD8CA] rounded-full text-xs font-semibold uppercase tracking-wider">
       <button
         onClick={() => onChange('composition')}
-        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 ${
+        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 cursor-pointer ${
           activeTab === 'composition'
-            ? 'bg-[#25231F] text-[#F7F4EC] shadow-xs'
-            : 'text-[#6C665D] hover:text-[#25231F]'
+            ? 'bg-[#C96E4D] text-white shadow-xs'
+            : 'text-[#6B665D] hover:text-[#28251F]'
         }`}
       >
-        <Layers className="w-4 h-4 text-[#B9664E]" />
-        Composition Architecture
+        <GitBranch className="w-4 h-4" />
+        Composition Map
       </button>
 
       <button
         onClick={() => onChange('ingredients')}
-        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 ${
+        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 cursor-pointer ${
           activeTab === 'ingredients'
-            ? 'bg-[#25231F] text-[#F7F4EC] shadow-xs'
-            : 'text-[#6C665D] hover:text-[#25231F]'
+            ? 'bg-[#69785A] text-white shadow-xs'
+            : 'text-[#6B665D] hover:text-[#28251F]'
         }`}
       >
-        <CheckCircle2 className="w-4 h-4 text-[#667054]" />
-        Aggregated Ingredients
+        <Utensils className="w-4 h-4" />
+        All Ingredients
       </button>
     </div>
   );

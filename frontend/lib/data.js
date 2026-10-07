@@ -1,74 +1,25 @@
 import recipesData from '../data/recipes.json';
 import ingredientsData from '../data/ingredients.json';
+import { getRecipeImage } from './recipeImages';
 
-// Curated high quality food photography for key recipes
-const RECIPE_IMAGES = {
-  recipe_margherita_pizza: "https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=1000&q=80",
-  recipe_pepperoni_pizza: "https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=1000&q=80",
-  recipe_pizza_supreme: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1000&q=80",
-  recipe_spaghetti_bolognese: "https://images.unsplash.com/photo-1621996346565-e3d5d6281274?auto=format&fit=crop&w=1000&q=80",
-  recipe_lasagna: "https://images.unsplash.com/photo-1574894709920-11b28e7367e3?auto=format&fit=crop&w=1000&q=80",
-  recipe_chicken_lasagna: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1000&q=80",
-  recipe_butter_chicken: "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?auto=format&fit=crop&w=1000&q=80",
-  recipe_chicken_tikka: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=1000&q=80",
-  recipe_pesto_pasta: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=1000&q=80",
-  recipe_creamy_pesto_pasta: "https://images.unsplash.com/photo-1621996346565-e3d5d6281274?auto=format&fit=crop&w=1000&q=80",
-  recipe_creamy_chicken_pasta: "https://images.unsplash.com/photo-1608897013039-887f21d8c804?auto=format&fit=crop&w=1000&q=80",
-  recipe_four_cheese_pasta: "https://images.unsplash.com/photo-1555949258-eb67b28082b6?auto=format&fit=crop&w=1000&q=80",
-  recipe_fried_rice: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=1000&q=80",
-  recipe_chicken_fried_rice: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=80",
-  recipe_spiced_rice: "https://images.unsplash.com/photo-1539136788836-5699e78bfc75?auto=format&fit=crop&w=1000&q=80",
-  recipe_spicy_chicken_rice: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=1000&q=80",
-  recipe_chocolate_cake: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1000&q=80",
-  recipe_chocolate_cupcake: "https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?auto=format&fit=crop&w=1000&q=80",
-  recipe_chocolate_layer_cake: "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?auto=format&fit=crop&w=1000&q=80",
-  recipe_pancakes: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=1000&q=80",
-  recipe_cream_pancake_stack: "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=1000&q=80",
-  recipe_italian_pasta_bowl: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=1000&q=80",
-  recipe_italian_dinner: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80",
-  recipe_indian_dinner: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1000&q=80",
-  recipe_family_pasta_feast: "https://images.unsplash.com/photo-1546549032-9571cd6b27df?auto=format&fit=crop&w=1000&q=80",
-  recipe_dessert_platter: "https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=1000&q=80",
-  recipe_weekend_feast: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80",
-  recipe_grand_feast: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80",
-  recipe_tomato_sauce: "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=1000&q=80",
-  recipe_pesto: "https://images.unsplash.com/photo-1592417817098-8f3d6eb19655?auto=format&fit=crop&w=1000&q=80",
-  recipe_white_sauce: "https://images.unsplash.com/photo-1617093727343-374698b1b08d?auto=format&fit=crop&w=1000&q=80",
-  recipe_bolognese_base: "https://images.unsplash.com/photo-1598866594230-a7c12756597f?auto=format&fit=crop&w=1000&q=80",
-  recipe_basic_gravy: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1000&q=80",
-  recipe_pizza_sauce: "https://images.unsplash.com/photo-1572449043416-55f4685c9bb7?auto=format&fit=crop&w=1000&q=80",
-  recipe_bolognese: "https://images.unsplash.com/photo-1621996346565-e3d5d6281274?auto=format&fit=crop&w=1000&q=80"
-};
 
-// Estimated prep times based on recipe depth & complexity
-const ESTIMATED_TIMES = {
-  recipe_grand_feast: { prep: 45, cook: 120, difficulty: "Master Chef" },
-  recipe_weekend_feast: { prep: 40, cook: 90, difficulty: "Advanced" },
-  recipe_lasagna: { prep: 30, cook: 60, difficulty: "Intermediate" },
-  recipe_margherita_pizza: { prep: 25, cook: 15, difficulty: "Easy" },
-  recipe_butter_chicken: { prep: 20, cook: 35, difficulty: "Intermediate" },
-  recipe_spaghetti_bolognese: { prep: 15, cook: 40, difficulty: "Easy" },
-  recipe_chocolate_layer_cake: { prep: 35, cook: 45, difficulty: "Intermediate" },
-  recipe_pancakes: { prep: 10, cook: 15, difficulty: "Easy" }
-};
-
-// Map ingredients to pantry categories
+// Map ingredients to friendly pantry categories
 export function categorizeIngredient(name) {
   const n = name.toLowerCase();
   if (n.includes('oil') || n.includes('sauce') || n.includes('vinegar') || n.includes('honey')) return 'Oils & Condiments';
-  if (n.includes('flour') || n.includes('sugar') || n.includes('salt') || n.includes('rice') || n.includes('pasta') || n.includes('noodles') || n.includes('starch') || n.includes('cocoa') || n.includes('bread')) return 'Grains & Pantry Staples';
+  if (n.includes('flour') || n.includes('sugar') || n.includes('salt') || n.includes('rice') || n.includes('pasta') || n.includes('noodles') || n.includes('starch') || n.includes('cocoa') || n.includes('bread')) return 'Grains & Staples';
   if (n.includes('milk') || n.includes('cream') || n.includes('butter') || n.includes('cheese') || n.includes('mozzarella') || n.includes('parmesan') || n.includes('yogurt') || n.includes('egg')) return 'Dairy & Eggs';
   if (n.includes('pepper') || n.includes('masala') || n.includes('turmeric') || n.includes('paprika') || n.includes('chilli') || n.includes('cumin') || n.includes('cinnamon') || n.includes('cardamom') || n.includes('clove') || n.includes('bay') || n.includes('oregano') || n.includes('coriander seeds')) return 'Spices & Seasonings';
   if (n.includes('basil') || n.includes('coriander') || n.includes('parsley') || n.includes('mint')) return 'Fresh Herbs';
   if (n.includes('chicken') || n.includes('beef') || n.includes('meat') || n.includes('mince')) return 'Proteins & Meats';
   if (n.includes('tomato') || n.includes('onion') || n.includes('garlic') || n.includes('ginger') || n.includes('potato') || n.includes('carrot') || n.includes('capsicum') || n.includes('mushroom') || n.includes('spinach') || n.includes('broccoli') || n.includes('corn') || n.includes('peas') || n.includes('lemon') || n.includes('lime') || n.includes('strawberry') || n.includes('coconut')) return 'Fresh Produce';
-  return 'Culinary Essentials';
+  return 'Essentials';
 }
 
 const recipesMap = new Map(recipesData.map(r => [r.id, r]));
 const ingredientsMap = new Map(ingredientsData.map(i => [i.id, i]));
 
-// Helper to count nested recipe components depth
+// Compute sub-recipe depth safely
 function getRecipeDepth(recipeId, visited = new Set()) {
   if (visited.has(recipeId)) return 0;
   visited.add(recipeId);
@@ -84,27 +35,41 @@ function getRecipeDepth(recipeId, visited = new Set()) {
   return 1 + maxChildDepth;
 }
 
+// Get preview list of component names (ingredients + sub-recipes)
+function getRecipeComponentsSummary(recipe) {
+  if (!recipe || !recipe.components) return { directIngredients: [], directSubRecipes: [] };
+  
+  const directIngredients = recipe.components
+    .filter(c => c.type === 'ingredient')
+    .map(c => ingredientsMap.get(c.ingredient_id)?.name || c.ingredient_id);
+
+  const directSubRecipes = recipe.components
+    .filter(c => c.type === 'recipe')
+    .map(c => recipesMap.get(c.recipe_id)?.name || c.recipe_id);
+
+  return { directIngredients, directSubRecipes };
+}
+
 export function getAllRecipes() {
   return recipesData.map(r => {
-    const rawIngCount = r.components.filter(c => c.type === 'ingredient').length;
-    const subRecipeCount = r.components.filter(c => c.type === 'recipe').length;
+    const rawIngCount = r.components ? r.components.filter(c => c.type === 'ingredient').length : 0;
+    const subRecipeCount = r.components ? r.components.filter(c => c.type === 'recipe').length : 0;
     const depth = getRecipeDepth(r.id);
-    const times = ESTIMATED_TIMES[r.id] || { 
-      prep: 15 + subRecipeCount * 10, 
-      cook: 20 + rawIngCount * 5, 
-      difficulty: depth > 3 ? "Master Chef" : depth > 2 ? "Advanced" : depth > 1 ? "Intermediate" : "Easy" 
-    };
+    const summary = getRecipeComponentsSummary(r);
 
     return {
-      ...r,
-      image: RECIPE_IMAGES[r.id] || null,
+      id: r.id,
+      name: r.name,
+      category: r.category || 'General',
+      servings: r.servings, // Only if in JSON
+      description: r.description, // Only if in JSON
+      components: r.components || [],
+      image: getRecipeImage(r.id, r.category),
       rawIngCount,
       subRecipeCount,
       depth,
-      prepTime: times.prep,
-      cookTime: times.cook,
-      difficulty: times.difficulty,
-      isSubRecipeOnly: r.category === "Sauces" || r.category === "Marinades" || r.category === "Bakery"
+      directIngredients: summary.directIngredients,
+      directSubRecipes: summary.directSubRecipes
     };
   });
 }
@@ -115,7 +80,7 @@ export function getRecipeById(id) {
 }
 
 export function getCategories() {
-  const categoriesSet = new Set(recipesData.map(r => r.category));
+  const categoriesSet = new Set(recipesData.map(r => r.category).filter(Boolean));
   return Array.from(categoriesSet).sort();
 }
 
@@ -132,7 +97,7 @@ export function getFeaturedRecipes() {
   return featuredIds.map(id => all.find(r => r.id === id)).filter(Boolean);
 }
 
-// Build recursive composition tree node structure with cycle prevention
+// Build recursive tree with friendly titles and cycle safety
 export function getCompositionTree(recipeId, quantityMultiplier = 1, visited = new Set()) {
   const recipe = recipesMap.get(recipeId);
   if (!recipe) return null;
@@ -141,10 +106,9 @@ export function getCompositionTree(recipeId, quantityMultiplier = 1, visited = n
     return {
       id: recipe.id,
       type: 'recipe_cycle',
-      name: `${recipe.name} (Recursive Cycle Detected)`,
+      name: `${recipe.name} (Recursive Cycle)`,
       category: recipe.category,
       quantity: quantityMultiplier,
-      unit: 'servings',
       children: []
     };
   }
@@ -152,19 +116,19 @@ export function getCompositionTree(recipeId, quantityMultiplier = 1, visited = n
   const nextVisited = new Set(visited);
   nextVisited.add(recipeId);
 
-  const children = recipe.components.map(comp => {
+  const children = (recipe.components || []).map(comp => {
     if (comp.type === 'ingredient') {
       const ing = ingredientsMap.get(comp.ingredient_id);
       return {
         id: comp.ingredient_id,
         type: 'ingredient',
         name: ing ? ing.name : comp.ingredient_id,
-        quantity: comp.quantity * quantityMultiplier,
-        unit: comp.unit || (ing ? ing.unit : 'unit'),
+        quantity: comp.quantity ? comp.quantity * quantityMultiplier : null,
+        unit: comp.unit || (ing ? ing.unit : ''),
         category: ing ? categorizeIngredient(ing.name) : 'Ingredient'
       };
     } else if (comp.type === 'recipe') {
-      return getCompositionTree(comp.recipe_id, comp.quantity * quantityMultiplier, nextVisited);
+      return getCompositionTree(comp.recipe_id, (comp.quantity || 1) * quantityMultiplier, nextVisited);
     }
     return null;
   }).filter(Boolean);
@@ -176,26 +140,26 @@ export function getCompositionTree(recipeId, quantityMultiplier = 1, visited = n
     category: recipe.category,
     servings: recipe.servings,
     description: recipe.description,
-    image: RECIPE_IMAGES[recipe.id] || null,
+    image: getRecipeImage(recipe.id, recipe.category),
     quantity: quantityMultiplier,
     children
   };
 }
 
-// Compute total aggregated raw ingredients recursively
+// Compute aggregated total ingredients recursively
 export function getExpandedTotalIngredients(recipeId, quantityMultiplier = 1, visited = new Set(), aggregated = {}) {
   const recipe = recipesMap.get(recipeId);
-  if (!recipe || visited.has(recipeId)) return aggregated;
+  if (!recipe || visited.has(recipeId)) return Object.values(aggregated);
 
   const nextVisited = new Set(visited);
   nextVisited.add(recipeId);
 
-  for (const comp of recipe.components) {
+  for (const comp of (recipe.components || [])) {
     if (comp.type === 'ingredient') {
       const ing = ingredientsMap.get(comp.ingredient_id);
       const name = ing ? ing.name : comp.ingredient_id;
-      const unit = comp.unit || (ing ? ing.unit : 'unit');
-      const qty = comp.quantity * quantityMultiplier;
+      const unit = comp.unit || (ing ? ing.unit : '');
+      const qty = comp.quantity ? comp.quantity * quantityMultiplier : 0;
 
       if (!aggregated[comp.ingredient_id]) {
         aggregated[comp.ingredient_id] = {
@@ -211,7 +175,7 @@ export function getExpandedTotalIngredients(recipeId, quantityMultiplier = 1, vi
       aggregated[comp.ingredient_id].sources.add(recipe.name);
 
     } else if (comp.type === 'recipe') {
-      getExpandedTotalIngredients(comp.recipe_id, comp.quantity * quantityMultiplier, nextVisited, aggregated);
+      getExpandedTotalIngredients(comp.recipe_id, (comp.quantity || 1) * quantityMultiplier, nextVisited, aggregated);
     }
   }
 
@@ -224,7 +188,7 @@ export function getExpandedTotalIngredients(recipeId, quantityMultiplier = 1, vi
 export function getAllIngredients() {
   const usageMap = new Map();
   recipesData.forEach(r => {
-    r.components.forEach(c => {
+    (r.components || []).forEach(c => {
       if (c.type === 'ingredient') {
         const count = usageMap.get(c.ingredient_id) || 0;
         usageMap.set(c.ingredient_id, count + 1);
@@ -234,26 +198,62 @@ export function getAllIngredients() {
 
   return ingredientsData.map(ing => {
     return {
-      ...ing,
+      id: ing.id,
+      name: ing.name,
+      unit: ing.unit,
       category: categorizeIngredient(ing.name),
       recipeUsageCount: usageMap.get(ing.id) || 0
     };
   });
 }
 
+// Check if a recipe recursively contains an ingredient
+function recipeContainsIngredient(recipeId, targetIngId, visited = new Set()) {
+  if (visited.has(recipeId)) return false;
+  visited.add(recipeId);
+  const r = recipesMap.get(recipeId);
+  if (!r || !r.components) return false;
+  for (const comp of r.components) {
+    if (comp.type === 'ingredient' && comp.ingredient_id === targetIngId) return true;
+    if (comp.type === 'recipe') {
+      if (recipeContainsIngredient(comp.recipe_id, targetIngId, visited)) return true;
+    }
+  }
+  return false;
+}
+
 export function getIngredientById(id) {
   const ing = ingredientsMap.get(id);
   if (!ing) return null;
 
-  // Find direct recipe usages and recursive recipe usages
+  // 1. Direct recipes (contains ingredient directly)
   const directRecipes = recipesData.filter(r => 
-    r.components.some(c => c.type === 'ingredient' && c.ingredient_id === id)
-  ).map(r => ({ ...r, image: RECIPE_IMAGES[r.id] || null }));
+    (r.components || []).some(c => c.type === 'ingredient' && c.ingredient_id === id)
+  ).map(r => ({
+    ...r,
+    image: getRecipeImage(r.id, r.category),
+    subRecipeCount: (r.components || []).filter(c => c.type === 'recipe').length,
+    rawIngCount: (r.components || []).filter(c => c.type === 'ingredient').length
+  }));
+
+  const directIds = new Set(directRecipes.map(r => r.id));
+
+  // 2. Composite recipes (uses ingredient indirectly via nested sub-recipes)
+  const indirectRecipes = recipesData.filter(r => {
+    if (directIds.has(r.id)) return false;
+    return recipeContainsIngredient(r.id, id);
+  }).map(r => ({
+    ...r,
+    image: getRecipeImage(r.id, r.category),
+    subRecipeCount: (r.components || []).filter(c => c.type === 'recipe').length,
+    rawIngCount: (r.components || []).filter(c => c.type === 'ingredient').length
+  }));
 
   return {
     ...ing,
     category: categorizeIngredient(ing.name),
-    directRecipes
+    directRecipes,
+    indirectRecipes
   };
 }
 
@@ -262,32 +262,29 @@ export function getChefProfiles() {
     {
       id: "chef_coco",
       name: "Mama Coco",
-      title: "Master Culinary Architect",
-      bio: "Pioneer in modular recipe composition & heritage flavors. Mama Coco views every dish as a living symphony of raw ingredients and layered sub-recipes.",
-      specialty: "Italian & Heritage Composites",
-      recipesCount: 14,
+      title: "Home Kitchen Architect",
+      bio: "Creator of approachable home recipe compositions. Mama Coco believes cooking should be intuitive, modular, and joyful.",
+      specialty: "Italian & Home Comforts",
       image: "https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=800&q=80",
-      quote: "A true recipe does not isolate components; it harmonizes sauce, dough, and spirit."
+      quote: "Cooking becomes simple when you realize recipes are built from small, delicious building blocks."
     },
     {
       id: "chef_adrian",
-      name: "Chef Adrian Vane",
-      title: "Pantry & Fermentation Specialist",
-      bio: "Focuses on building foundational bases, slow marinades, and craft stocks that nest recursively into modern gastronomy.",
-      specialty: "Artisanal Sauces & Bases",
-      recipesCount: 8,
+      name: "Adrian Vane",
+      title: "Sauce & Pantry Curator",
+      bio: "Passionate about craft gravies, basic tomato bases, and pestos that can be reused across dozens of weekly dinners.",
+      specialty: "Everyday Sauces & Bases",
       image: "https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop&w=800&q=80",
-      quote: "Master the base recipe, and a hundred grand feasts unfold effortlessly."
+      quote: "Make a good batch of tomato sauce once, and dinner for the rest of the week is halfway done."
     },
     {
       id: "chef_elena",
       name: "Elena Rostova",
-      title: "Patisserie & Modern Bakery Curator",
-      bio: "Translates delicate bakery math and layered cocoa bases into elegant, reproducible culinary trees.",
+      title: "Baking & Desserts Enthusiast",
+      bio: "Loves breaking down complex cakes into simple doughs, chocolate bases, and fillings anyone can bake at home.",
       specialty: "Bakery & Desserts",
-      recipesCount: 6,
       image: "https://images.unsplash.com/photo-1607631568010-a87245c0daf8?auto=format&fit=crop&w=800&q=80",
-      quote: "Baking is architecture you can taste."
+      quote: "Good baking isn't secret science — it's combining great ingredients with a little patience."
     }
   ];
 }

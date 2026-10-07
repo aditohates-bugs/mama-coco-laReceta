@@ -2,18 +2,31 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, Mail, Lock, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import ImageWithFallback from '@/components/ImageWithFallback';
+import { authApi } from '@/lib/api';
 
 export default function RegisterPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    router.push('/my-kitchen');
+    setError('');
+    setLoading(true);
+
+    try {
+      await authApi.register({ name, email, password });
+      router.push('/my-kitchen');
+    } catch (err) {
+      setError(err.message || 'Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -45,21 +58,28 @@ export default function RegisterPage() {
               Create Kitchen Account
             </h1>
             <p className="text-xs text-[#6C665D] font-sans">
-              Join the culinary composition network.
+              Join the culinary recipe management network.
             </p>
           </div>
+
+          {error && (
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
-                Full Name / Chef Alias
+                Full Name
               </label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6C665D]" />
                 <input
                   type="text"
                   required
-                  placeholder="Chef Auguste Escoffier"
+                  placeholder="Aditya Banerjee"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#667054]"
@@ -76,7 +96,7 @@ export default function RegisterPage() {
                 <input
                   type="email"
                   required
-                  placeholder="chef@mamacoco.com"
+                  placeholder="aditya@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#667054]"
@@ -103,9 +123,10 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-[#667054] text-white hover:bg-[#25231F] text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs flex items-center justify-center gap-2"
+              disabled={loading}
+              className="w-full py-3.5 rounded-xl bg-[#667054] text-white hover:bg-[#25231F] text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              Register Account
+              {loading ? 'Creating Account...' : 'Register Account'}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

@@ -2,18 +2,30 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, ArrowRight } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
 import ImageWithFallback from '@/components/ImageWithFallback';
+import { authApi } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Preview login simulation
-    router.push('/my-kitchen');
+    setError('');
+    setLoading(true);
+
+    try {
+      await authApi.login({ email, password });
+      router.push('/my-kitchen');
+    } catch (err) {
+      setError(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -24,13 +36,13 @@ export default function LoginPage() {
         <div className="relative hidden md:block aspect-auto bg-[#25231F]">
           <ImageWithFallback
             src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80"
-            title="Mama Coco Kitchen"
+            title="La Receta Kitchen"
             className="w-full h-full object-cover opacity-80"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#25231F] via-transparent to-transparent p-8 flex flex-col justify-end text-[#F7F4EC]">
-            <span className="font-serif text-3xl font-semibold">Mama Coco</span>
+            <span className="font-serif text-3xl font-semibold">La Receta</span>
             <p className="text-xs text-[#A39D93] mt-1 font-sans">
-              Enter your digital kitchen archive to manage recipe compositions.
+              Enter your digital culinary archive to manage recipe compositions.
             </p>
           </div>
         </div>
@@ -49,6 +61,13 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {error && (
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-mono uppercase text-[#25231F] mb-1.5 font-semibold">
@@ -59,7 +78,7 @@ export default function LoginPage() {
                 <input
                   type="email"
                   required
-                  placeholder="chef@mamacoco.com"
+                  placeholder="aditya@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 bg-[#F7F4EC] border border-[#DED8CA] rounded-xl text-sm text-[#25231F] focus:outline-none focus:border-[#B9664E]"
@@ -86,15 +105,16 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-[#25231F] text-white hover:bg-[#B9664E] text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs flex items-center justify-center gap-2"
+              disabled={loading}
+              className="w-full py-3.5 rounded-xl bg-[#25231F] text-white hover:bg-[#B9664E] text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              Sign In to My Kitchen
+              {loading ? 'Signing In...' : 'Sign In to My Kitchen'}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           <div className="text-center pt-4 border-t border-[#EBE5D8] text-xs text-[#6C665D]">
-            Don't have a kitchen profile yet?{' '}
+            Don't have a profile yet?{' '}
             <Link href="/register" className="text-[#B9664E] font-semibold hover:underline">
               Register here
             </Link>
