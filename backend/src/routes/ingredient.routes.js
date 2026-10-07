@@ -8,14 +8,16 @@ const {
   deleteIngredient,
 } = require('../controllers/ingredient.controller');
 const { protect } = require('../middleware/auth');
+const validate = require('../middleware/validate');
+const { createIngredientSchema } = require('../utils/schemas');
 
 router.route('/')
   .get(getAllIngredients)
-  .post(protect, createIngredient);
+  .post(protect, validate(createIngredientSchema), createIngredient);
 
 router.route('/:id')
   .get(getIngredientById)
-  .put(protect, updateIngredient)
+  .put(protect, validate(createIngredientSchema.partial()), updateIngredient)
   .delete(protect, deleteIngredient);
 
 module.exports = router;

@@ -13,14 +13,16 @@ const {
   removeComponent,
 } = require('../controllers/recipe.controller');
 const { protect, optionalAuth } = require('../middleware/auth');
+const validate = require('../middleware/validate');
+const { createRecipeSchema, updateRecipeSchema } = require('../utils/schemas');
 
 router.route('/')
   .get(optionalAuth, getAllRecipes)
-  .post(protect, createRecipe);
+  .post(protect, validate(createRecipeSchema), createRecipe);
 
 router.route('/:id')
   .get(optionalAuth, getRecipeById)
-  .put(protect, updateRecipe)
+  .put(protect, validate(updateRecipeSchema), updateRecipe)
   .delete(protect, deleteRecipe);
 
 router.post('/:id/save', protect, toggleSaveRecipe);
