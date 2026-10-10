@@ -53,14 +53,14 @@ export default function CreateRecipePage() {
   }, [router]);
 
   const categories = [
-    'Main Course',
-    'Sauces & Bases',
-    'Breads & Doughs',
-    'Soups & Stews',
-    'Appetizers',
-    'Desserts',
-    'Salads',
-    'Beverages',
+    { label: 'Main Course', value: 'Main Course' },
+{ label: 'Sauces & Bases', value: 'Sauce & Condiment' },
+{ label: 'Breads & Doughs', value: 'Baked Goods' },
+{ label: 'Soups & Stews', value: 'Soup' },
+{ label: 'Appetizers', value: 'Appetizer' },
+{ label: 'Desserts', value: 'Dessert' },
+{ label: 'Salads', value: 'Salad' },
+{ label: 'Beverages', value: 'Beverage' },
   ];
 
   // Handlers for Ingredients
@@ -256,7 +256,9 @@ export default function CreateRecipePage() {
                     className="w-full px-4 py-3 bg-[#F7F5ED] border border-[#DDD8CA] rounded-xl text-sm text-[#28251F] focus:outline-none focus:border-[#C96E4D]"
                   >
                     {categories.map((cat) => (
-                      <option key={cat} value={cat}>{cat}</option>
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
                     ))}
                   </select>
                 </div>
