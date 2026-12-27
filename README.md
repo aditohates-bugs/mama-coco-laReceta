@@ -1,9 +1,5 @@
 # La Receta — Recipe Composition & Management System
 
-> **Inter IIT Tech Meet 15.0 — Developers Selection Task**  
-> **Submitted by:** Aditya Banerjee  
-> **Roll No.:** 25NA10016  
-
 ---
 
 ## 🌟 Executive Summary
